@@ -1,98 +1,132 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+    FlatList,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
+import {
+    SafeAreaProvider
+} from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function Index() {
+    const [applications, setApplications] = useState<any[]>([]);
+    const router = useRouter();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+    useEffect(() => {
+        loadApplications();
+    }, []);
+
+    const loadApplications = async () => {
+        try {
+            const stored = await AsyncStorage.getItem(
+                "applications"
+            );
+
+            if (stored) {
+                setApplications(
+                    JSON.parse(stored)
+                );
+            }
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+        <SafeAreaProvider style={styles.background}>
+            <View>
+                <Text style={styles.heading}>
+                    Job Applications
+                </Text>
+
+                {applications.length === 0 ? (
+                    <Text style={styles.emptyText}>
+                        No applications submitted yet.
+                    </Text>
+                ) : (
+                    <FlatList
+                        data={applications}
+                        keyExtractor={(item) => item.id}
+                        renderItem={({ item }) => (
+                            <Pressable
+                                style={styles.card}
+                                onPress={() =>
+                                    router.push({
+                                        pathname: "/applicationForm",
+                                        params: {
+                                            id: item.id,
+                                        },
+                                    })
+                                }
+                            >
+                                <Text style={styles.listText}>Company: {item.company}</Text>
+                                <Text style={styles.listText}>Job Title: {item.jobTitle}</Text>
+                                <Text style={styles.listText}>Status: {item.appStatus}</Text>
+                                <Text style={styles.listText}>Date Applied: {item.dateApplied}</Text>
+                            </Pressable>
+                        )}
+                    />
+                )}
+
+                <Pressable
+
+                    onPress={() =>
+                        router.push("./applicationForm")
+                    }
+                >
+                    <Text style={styles.button}>
+                        Add Application
+                    </Text>
+                </Pressable>
+            </View>
+        </SafeAreaProvider>
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+    background: {
+        flex: 1,
+        backgroundColor: "#000000",
+    },
+    heading: {
+        color: "#ffffff",
+        fontSize: 24,
+        marginBottom: 20,
+    },
+    emptyText: {
+        color: "#ffffff",
+    },
+    card: {
+        fontSize: 15,
+        padding: 12,
+        marginBottom: 12,
+        borderStyle: "solid",
+        borderWidth: 4,
+        borderColor: "#ffffff",
+        borderRadius: 10,
+    },
+    listText: {
+        color: "#ffffff",
+        margin: 2,
+        fontSize: 16,
+    },
+    button: {
+        color: "#fdfcfc",
+        backgroundColor: "#0e64e7",
+        width: 180,
+        height: 80,
+        borderRadius: 40,
+
+        fontWeight: "bold",
+        fontSize: 20,
+
+        textAlign: "center",
+        paddingTop: 26,
+        alignSelf: "center",
+        margin: 12,
+    },
 });
